@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use std::env::consts::{DLL_PREFIX, DLL_SUFFIX};
 use std::ffi::{CStr, CString};
 use std::path::PathBuf;
 use std::{self, env, fs, str};
@@ -19,6 +20,7 @@ use std::{self, env, fs, str};
 use cesu8::{from_java_cesu8, to_java_cesu8};
 use dunce::canonicalize;
 use libc::{self, c_char};
+use glob::glob;
 
 use crate::api::{
     PRIMITIVE_BOOLEAN, PRIMITIVE_BYTE, PRIMITIVE_CHAR, PRIMITIVE_DOUBLE, PRIMITIVE_FLOAT,
@@ -68,7 +70,31 @@ pub(crate) fn deps_dir() -> errors::Result<String> {
     let mut pb = jassets_path()?;
     pb.pop();
     pb.push("deps");
-    Ok(pb.to_str().unwrap_or("./deps/").to_owned())
+    if pb.exists() {
+        Ok(pb.to_str().unwrap_or("./deps/").to_owned())
+    } else {
+        // Rust 1.100 uses the new layout v2, without deps
+        pb.pop();
+        pb.push("j4rs");
+
+        let file_pattern = format!("*/out/{DLL_PREFIX}j4rs*{DLL_SUFFIX}");
+        let query_path = pb.join(file_pattern);
+        let query = query_path.to_str().ok_or_else(|| {
+            errors::J4RsError::GeneralError(format!("Glob query {query_path:?} is invalid"))
+        })?;
+
+        let mut path = glob(query)?
+            .filter_map(|x| x.ok())
+            .find(|p| p.is_file())
+            .ok_or_else(|| {
+                errors::J4RsError::GeneralError(format!(
+                    "Could not find the j4rs shared library in any subdirectory of {:?}", pb
+                ))
+            })?;
+
+        path.pop();
+        Ok(path.to_str().unwrap_or("./j4rs/").to_owned())
+    }
 }
 
 pub(crate) fn jassets_path() -> errors::Result<PathBuf> {
@@ -101,7 +127,9 @@ pub(crate) fn default_jassets_path() -> errors::Result<PathBuf> {
         }
     }
 
-    Err(errors::J4RsError::GeneralError("Can not find jassets directory".to_owned()))
+    Err(errors::J4RsError::GeneralError(
+        "Can not find jassets directory".to_owned(),
+    ))
 }
 
 pub(crate) fn find_j4rs_dynamic_libraries_names() -> errors::Result<Vec<String>> {
@@ -195,15 +223,42 @@ mod utils_unit_tests {
     #[test]
     fn primitive_of_test() -> errors::Result<()> {
         let _jvm = create_tests_jvm()?;
-        assert_eq!(primitive_of(&InvocationArg::try_from(false)?), Some("boolean".to_string()));
-        assert_eq!(primitive_of(&InvocationArg::try_from(1_i8)?), Some("byte".to_string()));
-        assert_eq!(primitive_of(&InvocationArg::try_from(1_i16)?), Some("short".to_string()));
-        assert_eq!(primitive_of(&InvocationArg::try_from(1_i32)?), Some("int".to_string()));
-        assert_eq!(primitive_of(&InvocationArg::try_from(1_i64)?), Some("long".to_string()));
-        assert_eq!(primitive_of(&InvocationArg::try_from(0.1_f32)?), Some("float".to_string()));
-        assert_eq!(primitive_of(&InvocationArg::try_from(0.1_f64)?), Some("double".to_string()));
-        assert_eq!(primitive_of(&InvocationArg::try_from('c')?), Some("char".to_string()));
-        assert_eq!(primitive_of(&InvocationArg::try_from(())?), Some("void".to_string()));
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from(false)?),
+            Some("boolean".to_string())
+        );
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from(1_i8)?),
+            Some("byte".to_string())
+        );
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from(1_i16)?),
+            Some("short".to_string())
+        );
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from(1_i32)?),
+            Some("int".to_string())
+        );
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from(1_i64)?),
+            Some("long".to_string())
+        );
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from(0.1_f32)?),
+            Some("float".to_string())
+        );
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from(0.1_f64)?),
+            Some("double".to_string())
+        );
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from('c')?),
+            Some("char".to_string())
+        );
+        assert_eq!(
+            primitive_of(&InvocationArg::try_from(())?),
+            Some("void".to_string())
+        );
 
         Ok(())
     }

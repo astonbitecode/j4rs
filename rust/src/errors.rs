@@ -23,6 +23,7 @@ use std::{fmt, result};
 
 use cesu8::Cesu8DecodingError;
 use fs_extra;
+use glob::PatternError;
 use serde_json;
 
 use futures::channel::oneshot::Canceled;
@@ -140,6 +141,12 @@ impl From<Canceled> for J4RsError {
 
 impl From<Cesu8DecodingError> for J4RsError {
     fn from(err: Cesu8DecodingError) -> J4RsError {
+        J4RsError::ParseError(format!("{:?}", err))
+    }
+}
+
+impl From<PatternError> for J4RsError {
+    fn from(err: PatternError) -> J4RsError {
         J4RsError::ParseError(format!("{:?}", err))
     }
 }
