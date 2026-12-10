@@ -14,31 +14,32 @@ package org.astonbitecode.j4rs.api.deploy;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.apache.maven.model.Dependency;
-import org.apache.maven.model.Model;
-import org.apache.maven.model.Parent;
-import org.apache.maven.model.Repository;
-import org.apache.maven.model.building.DefaultModelBuilderFactory;
-import org.apache.maven.model.building.DefaultModelBuildingRequest;
-import org.apache.maven.model.building.FileModelSource;
-import org.apache.maven.model.building.ModelBuilder;
-import org.apache.maven.model.building.ModelBuildingRequest;
-import org.apache.maven.model.building.ModelBuildingResult;
-import org.apache.maven.model.building.ModelSource;
-import org.apache.maven.model.resolution.InvalidRepositoryException;
-import org.apache.maven.model.resolution.ModelResolver;
-import org.apache.maven.model.resolution.UnresolvableModelException;
+import org.eclipse.aether.RepositorySystem;
+import org.eclipse.aether.RepositorySystemSession;
+import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.artifact.DefaultArtifact;
+import org.eclipse.aether.collection.CollectRequest;
+import org.eclipse.aether.graph.Dependency;
+import org.eclipse.aether.impl.DependencyCollector;
+import org.eclipse.aether.repository.RemoteRepository;
+import org.eclipse.aether.resolution.ArtifactResult;
+import org.eclipse.aether.resolution.DependencyRequest;
+import org.eclipse.aether.resolution.DependencyResult;
+import org.eclipse.aether.supplier.RepositorySystemSupplier;
+import org.eclipse.aether.supplier.SessionBuilderSupplier;
+import org.eclipse.aether.util.artifact.JavaScopes;
+import org.eclipse.aether.util.filter.DependencyFilterUtils;
 
 public class MavenDeployer implements MavenDeployerApi {
-    private static final String POM_TYPE = "pom";
     private static final String DEBUG_LOGGING_LEVEL = "debug";
     private final SimpleMavenDeployer simpleMavenDeployer;
-    private final Map<String, SimpleMavenDeployer> additionalDeployers = new HashMap<>();
     private final boolean debugLoggingEnabled;
 
     public MavenDeployer() {
@@ -79,120 +80,120 @@ public class MavenDeployer implements MavenDeployerApi {
         }
     }
 
-    public List<String> doDeploy(String groupId, String artifactId, String version, String qualifier, String artifactType) throws IOException {
+    @Override
+    public String getRepoBase() {
+        return simpleMavenDeployer.getRepoBase();
+    }
+
+    @Override
+    public String getDeployTarget() {
+        return simpleMavenDeployer.getDeployTarget();
+    }
+
+    private List<String> doDeploy(String groupId, String artifactId, String version, String qualifier, String artifactType) throws IOException {
         List<String> errors = new ArrayList<>();
         if (!DeployUtils.artifactExists(groupId, artifactId, version, qualifier, artifactType, getDeployTarget())) {
-            callSimpleMavenDeployer(groupId, artifactId, version, qualifier, artifactType, gatherAllDeployers());
-            if (!artifactType.equals(POM_TYPE)) {
-                // For pom types the qualifiers should not be defined
-                callSimpleMavenDeployer(groupId, artifactId, version, "", POM_TYPE, gatherAllDeployers());
-            }
-            // For pom types the qualifiers should not be defined
-            String pomArtifactName = DeployUtils.generateArtifactName(artifactId, version, "", POM_TYPE);
-            String pathString = getDeployTarget() + File.separator + pomArtifactName;
-            File pomFile = new File(pathString);
             try {
-                List<Dependency> dependencies = parsePom(pomFile);
-                if (dependencies != null) {
-                    for (Dependency dep : dependencies) {
-                        if (!dep.getArtifactId().contains("j4rs") && dep.getType().equals(artifactType) && !dep.getScope().equals("test") && !dep.getScope().equals("provided")) {
-                            // Deploy only for the needed os
-                            if (dep.getClassifier() == null || dep.getClassifier().length() == 0 || dep.getClassifier().contains(System.getProperty("os.name").toLowerCase())) {
-                                deploy(dep.getGroupId(), dep.getArtifactId(), dep.getVersion(), dep.getClassifier(), artifactType);
+                String rootCoordinate = String.format("%s:%s:%s", groupId, artifactId, version);
+                List<J4rsArtifact> dependencies = collectDependencies(rootCoordinate);
+                for (J4rsArtifact dep : dependencies) {
+                    if (!dep.getArtifactId().contains("j4rs")) {
+                        // Deploy only for the needed os
+                        if (dep.getClassifier() == null || dep.getClassifier().length() == 0 || dep.getClassifier().contains(System.getProperty("os.name").toLowerCase())) {
+                            if (artifactType.equals("pom")) {
+                                // For pom types the qualifiers should not be defined
+                                simpleMavenDeployer.deploy(groupId, artifactId, version, "", "pom");
+                            } else {
+                                simpleMavenDeployer.deploy(dep.getGroupId(), dep.getArtifactId(), dep.getVersion(), dep.getClassifier(), artifactType);
                             }
                         }
                     }
                 }
             } catch (Exception error) {
-                if (debugLoggingEnabled) {
-                    error.printStackTrace();
-                }
+                // if (debugLoggingEnabled) {
+                error.printStackTrace();
+                // }
                 errors.add(error.getMessage());
-            } finally {
-                if (!POM_TYPE.equals(artifactType)) {
-                    pomFile.delete();
-                }
             }
         }
         return errors;
     }
 
-    List<Dependency> parsePom(File pomFile) throws Exception {
-        final DefaultModelBuildingRequest modelBuildingRequest = new DefaultModelBuildingRequest().setPomFile(pomFile);
-        modelBuildingRequest.setModelResolver(new J4rsMavenModelResolver());
-        modelBuildingRequest.setSystemProperties(System.getProperties());
-        modelBuildingRequest.setValidationLevel(ModelBuildingRequest.VALIDATION_LEVEL_MINIMAL);
-        ModelBuilder modelBuilder = new DefaultModelBuilderFactory().newInstance();
-        ModelBuildingResult modelBuildingResult = modelBuilder.build(modelBuildingRequest);
+    List<J4rsArtifact> collectDependencies(String rootCoords) throws Exception {
+        RepositorySystem system = new RepositorySystemSupplier().get();
+        try {
+            RepositorySystemSession.SessionBuilder builder = new SessionBuilderSupplier(system).get().withLocalRepositoryBaseDirectories(Paths.get("target/local-repo"));
 
-        Model model = modelBuildingResult.getEffectiveModel();
-        List<Dependency> deps = model.getDependencies();
-        return deps;
-    }
+            try (RepositorySystemSession.CloseableSession session = builder.build()) {
+                RemoteRepository central = new RemoteRepository.Builder("central", "default", "https://repo.maven.apache.org/maven2/").build();
 
-    public String getRepoBase() {
-        return simpleMavenDeployer.getRepoBase();
-    }
+                CollectRequest collect = new CollectRequest();
+                collect.setRoot(new Dependency(new DefaultArtifact(rootCoords), JavaScopes.RUNTIME));
+                collect.setRepositories(Collections.singletonList(central));
 
-    public String getDeployTarget() {
-        return simpleMavenDeployer.getDeployTarget();
-    }
+                DependencyRequest request = new DependencyRequest(collect, DependencyFilterUtils.classpathFilter(JavaScopes.RUNTIME));
+                DependencyResult result = system.resolveDependencies(session, request);
 
-    private List<SimpleMavenDeployer> gatherAllDeployers() {
-        List<SimpleMavenDeployer> deployers = new ArrayList<>();
-        deployers.add(simpleMavenDeployer);
-        deployers.addAll(additionalDeployers.values());
-        return deployers;
-    }
-
-    void callSimpleMavenDeployer(String groupId, String artifactId, String version, String qualifier, String artifactType, List<SimpleMavenDeployer> deployers) throws IOException {
-        if (deployers != null && deployers.size() > 0) {
-            try {
-                deployers.get(0).deploy(groupId, artifactId, version, qualifier, artifactType);
-            } catch (IOException error) {
-                if (deployers.size() == 1) {
-                    throw error;
-                } else {
-                    List<SimpleMavenDeployer> reducedDeployers = deployers.subList(1, deployers.size() - 1);
-                    callSimpleMavenDeployer(groupId, artifactId, version, qualifier, artifactType, reducedDeployers);
+                List<J4rsArtifact> dependencies = new ArrayList<>();
+                for (ArtifactResult artifactResult : result.getArtifactResults()) {
+                    Artifact artifact = artifactResult.getArtifact();
+                    dependencies.add(new J4rsArtifact(artifact.getGroupId(), artifact.getArtifactId(), artifact.getVersion(), "jar", artifact.getClassifier()));
                 }
+                return dependencies;
             }
+        } finally {
+            system.shutdown();
         }
     }
 
-    private class J4rsMavenModelResolver implements ModelResolver {
+    // void callSimpleMavenDeployer(String groupId, String artifactId, String version, String qualifier,
+    // String artifactType, List<SimpleMavenDeployer> deployers) throws IOException {
+    // if (deployers != null && deployers.size() > 0) {
+    // try {
+    // deployers.get(0).deploy(groupId, artifactId, version, qualifier, artifactType);
+    // } catch (IOException error) {
+    // if (deployers.size() == 1) {
+    // throw error;
+    // } else {
+    // List<SimpleMavenDeployer> reducedDeployers = deployers.subList(1, deployers.size() - 1);
+    // callSimpleMavenDeployer(groupId, artifactId, version, qualifier, artifactType, reducedDeployers);
+    // }
+    // }
+    // }
+    // }
+    public static class J4rsArtifact {
+        private final String groupId;
+        private final String artifactId;
+        private final String version;
+        private final String type;
+        private final String classifier;
 
-        @Override
-        public ModelSource resolveModel(String groupId, String artifactId, String version) throws UnresolvableModelException {
-            try {
-                callSimpleMavenDeployer(groupId, artifactId, version, "", POM_TYPE, gatherAllDeployers());
-                String pomArtifactName = DeployUtils.generateArtifactName(artifactId, version, "", POM_TYPE);
-                String pathString = getDeployTarget() + File.separator + pomArtifactName;
-                return new FileModelSource(new File(pathString));
-            } catch (IOException error) {
-                throw new UnresolvableModelException("Could not resolve model ", groupId, artifactId, version, error);
-            }
+        public J4rsArtifact(String group, String name, String version, String type, String classifier) {
+            this.groupId = group;
+            this.artifactId = name;
+            this.version = version;
+            this.type = type;
+            this.classifier = classifier;
         }
 
-        @Override
-        public ModelSource resolveModel(Parent parent) throws UnresolvableModelException {
-            return this.resolveModel(parent.getGroupId(), parent.getArtifactId(), parent.getVersion());
+        public String getGroupId() {
+            return groupId;
         }
 
-        @Override
-        public void addRepository(Repository repository) throws InvalidRepositoryException {
-            additionalDeployers.put(repository.getUrl(), new SimpleMavenDeployer(getRepoBase(), getDeployTarget()));
+        public String getArtifactId() {
+            return artifactId;
         }
 
-        @Override
-        public void addRepository(Repository repository, boolean replace) throws InvalidRepositoryException {
-            this.addRepository(repository);
+        public String getVersion() {
+            return version;
         }
 
-        @Override
-        public ModelResolver newCopy() {
-            return new J4rsMavenModelResolver();
+        public String getType() {
+            return type;
         }
 
+        public String getClassifier() {
+            return classifier;
+        }
     }
 }

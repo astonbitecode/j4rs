@@ -58,7 +58,7 @@
         <jackson.version>2.22.1</jackson.version>
         <mockito.version>5.23.0</mockito.version>
         <javafx.version>21.0.2</javafx.version>
-        <maven.aether.version>3.3.9</maven.aether.version>
+        <maven.resolver.version>2.0.26</maven.resolver.version>
     </properties>
     <dependencies>
         <dependency>
@@ -72,9 +72,9 @@
             <version>${jackson.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.apache.maven</groupId>
-            <artifactId>maven-aether-provider</artifactId>
-            <version>${maven.aether.version}</version>
+            <groupId>org.apache.maven.resolver</groupId>
+            <artifactId>maven-resolver-supplier-mvn3</artifactId>
+            <version>${maven.resolver.version}</version>
         </dependency>
         <!-- Test dependencies -->
         <dependency>
