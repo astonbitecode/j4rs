@@ -20,7 +20,7 @@ use jni_sys::{jclass, jint, jobject, jsize, JNIEnv, JavaVM};
 mod generic;
 
 #[cfg(all(not(feature = "no-runtime-libloading"), not(target_os = "android")))]
-pub fn get_created_java_vms(
+pub(crate) unsafe fn get_created_java_vms(
     vm_buf: &mut Vec<*mut JavaVM>,
     buf_len: jsize,
     n_vms: *mut jsize,
@@ -49,7 +49,7 @@ pub fn cache_classloader_of(_env: *mut JNIEnv, _obj: jobject) -> errors::Result<
 mod no_runtime_lib_loading;
 
 #[cfg(all(feature = "no-runtime-libloading", not(target_os = "android")))]
-pub fn get_created_java_vms(
+pub(crate) unsafe fn get_created_java_vms(
     vm_buf: &mut Vec<*mut JavaVM>,
     buf_len: jsize,
     n_vms: *mut jsize,
@@ -78,7 +78,7 @@ pub fn cache_classloader_of(_env: *mut JNIEnv, _obj: jobject) -> errors::Result<
 mod android;
 
 #[cfg(target_os = "android")]
-pub fn get_created_java_vms(
+pub(crate) unsafe fn get_created_java_vms(
     vm_buf: &mut Vec<*mut JavaVM>,
     buf_len: jsize,
     n_vms: *mut jsize,

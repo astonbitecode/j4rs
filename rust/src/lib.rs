@@ -46,7 +46,7 @@ pub use self::api::JavaOpt;
 pub use self::api::Jvm;
 pub use self::api::JvmBuilder;
 pub use self::api::Null;
-pub use self::api_tweaks::{get_created_java_vms, set_java_vm};
+pub use self::api_tweaks::set_java_vm;
 pub use self::jni_utils::jstring_to_rust_string;
 pub use self::provisioning::LocalJarArtifact;
 pub use self::provisioning::MavenArtifact;

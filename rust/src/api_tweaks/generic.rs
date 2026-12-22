@@ -55,12 +55,12 @@ static CREATE_JVM: LazyLock<libloading::Symbol<'static, JNICreateJavaVM>> = Lazy
     }
 });
 
-pub(crate) fn get_created_java_vms(
+pub(crate) unsafe fn get_created_java_vms(
     vm_buf: &mut Vec<*mut JavaVM>,
     buf_len: jsize,
     n_vms: *mut jsize,
 ) -> jint {
-    unsafe { GET_CREATED_JVMS(vm_buf.as_mut_ptr(), buf_len, n_vms) }
+    GET_CREATED_JVMS(vm_buf.as_mut_ptr(), buf_len, n_vms)
 }
 
 pub(crate) fn create_java_vm(

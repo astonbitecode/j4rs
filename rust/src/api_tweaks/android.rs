@@ -26,25 +26,23 @@ static MUTEX: LazyLock<Mutex<Option<J4rsAndroidJavaVM>>> = LazyLock::new(|| { Mu
 static CLASSES: LazyLock<Mutex<HashMap<String, J4rsAndroidJclass>>> = LazyLock::new(|| { Mutex::new(HashMap::new()) });
 static CLASSLOADER: LazyLock<Mutex<Option<J4rsAndroidClassloader>>> = LazyLock::new(|| { Mutex::new(None) });
 
-pub fn get_created_java_vms(
+pub(crate) unsafe fn get_created_java_vms(
     vm_buf: &mut Vec<*mut JavaVM>,
     _buf_len: jsize,
     n_vms: *mut jsize,
 ) -> jint {
-    unsafe {
-        match MUTEX.lock() {
-            Ok(g) => {
-                if g.is_some() {
-                    *n_vms = 1;
-                    *vm_buf = vec![g.as_ref().unwrap().java_vm.clone()];
-                } else {
-                    *n_vms = 0;
-                    *vm_buf = Vec::new();
-                };
-            }
-            Err(error) => {
-                error!("Could not get the lock for J4rsAndroidJavaVM: {:?}", error)
-            }
+    match MUTEX.lock() {
+        Ok(g) => {
+            if g.is_some() {
+                *n_vms = 1;
+                *vm_buf = vec![g.as_ref().unwrap().java_vm.clone()];
+            } else {
+                *n_vms = 0;
+                *vm_buf = Vec::new();
+            };
+        }
+        Err(error) => {
+            error!("Could not get the lock for J4rsAndroidJavaVM: {:?}", error)
         }
     }
     JNI_OK
