@@ -17,9 +17,7 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.RepositorySystemSession;
@@ -27,7 +25,6 @@ import org.eclipse.aether.artifact.Artifact;
 import org.eclipse.aether.artifact.DefaultArtifact;
 import org.eclipse.aether.collection.CollectRequest;
 import org.eclipse.aether.graph.Dependency;
-import org.eclipse.aether.impl.DependencyCollector;
 import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyRequest;
@@ -125,7 +122,8 @@ public class MavenDeployer implements MavenDeployerApi {
             RepositorySystemSession.SessionBuilder builder = new SessionBuilderSupplier(system).get().withLocalRepositoryBaseDirectories(Paths.get("target/local-repo"));
 
             try (RepositorySystemSession.CloseableSession session = builder.build()) {
-                RemoteRepository central = new RemoteRepository.Builder("central", "default", "https://repo.maven.apache.org/maven2/").build();
+                String repoBase = simpleMavenDeployer.getRepoBase();
+                RemoteRepository central = new RemoteRepository.Builder("id", "default", repoBase).build();
 
                 CollectRequest collect = new CollectRequest();
                 collect.setRoot(new Dependency(new DefaultArtifact(rootCoords), JavaScopes.RUNTIME));
