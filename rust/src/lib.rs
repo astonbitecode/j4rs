@@ -77,7 +77,7 @@ pub fn new_jvm(
 }
 
 #[no_mangle]
-pub extern "C" fn Java_org_astonbitecode_j4rs_api_invocation_NativeCallbackToRustChannelSupport_docallbacktochannel(
+pub unsafe extern "C" fn Java_org_astonbitecode_j4rs_api_invocation_NativeCallbackToRustChannelSupport_docallbacktochannel(
     _jni_env: *mut JNIEnv,
     _class: *const c_void,
     ptr_address: jlong,
@@ -89,7 +89,7 @@ pub extern "C" fn Java_org_astonbitecode_j4rs_api_invocation_NativeCallbackToRus
     let instance_res = Instance::from_jobject_with_global_ref(java_instance);
     if let Ok(instance) = instance_res {
         let p = ptr_address as *mut Sender<Instance>;
-        let tx = unsafe { Box::from_raw(p) };
+        let tx = Box::from_raw(p);
 
         let result = tx.send(instance);
         mem::forget(tx);
@@ -105,7 +105,7 @@ pub extern "C" fn Java_org_astonbitecode_j4rs_api_invocation_NativeCallbackToRus
 }
 
 #[no_mangle]
-pub extern "C" fn Java_org_astonbitecode_j4rs_api_invocation_NativeCallbackToRustFutureSupport_docallbacktochannel(
+pub unsafe extern "C" fn Java_org_astonbitecode_j4rs_api_invocation_NativeCallbackToRustFutureSupport_docallbacktochannel(
     _jni_env: *mut JNIEnv,
     _class: *const c_void,
     ptr_address: jlong,
@@ -118,7 +118,7 @@ pub extern "C" fn Java_org_astonbitecode_j4rs_api_invocation_NativeCallbackToRus
     let instance_res = Instance::from_jobject_with_global_ref(java_instance);
     if let Ok(instance) = instance_res {
         let p = ptr_address as *mut oneshot::Sender<errors::Result<Instance>>;
-        let tx = unsafe { Box::from_raw(p) };
+        let tx = Box::from_raw(p);
 
         let result = tx.send(Ok(instance));
         if let Err(_) = result {

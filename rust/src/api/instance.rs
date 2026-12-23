@@ -58,7 +58,7 @@ impl Instance {
         self.jinstance
     }
 
-    pub fn from_jobject(obj: jobject) -> errors::Result<Instance> {
+    pub(crate) fn _from_jobject(obj: jobject) -> errors::Result<Instance> {
         let _jvm = cache::get_thread_local_env().map_err(|_| Jvm::attach_thread());
 
         Ok(Instance {
@@ -68,7 +68,7 @@ impl Instance {
         })
     }
 
-    pub fn from_jobject_with_global_ref(obj: jobject) -> errors::Result<Instance> {
+    pub(crate) fn from_jobject_with_global_ref(obj: jobject) -> errors::Result<Instance> {
         let _jvm = cache::get_thread_local_env().map_err(|_| Jvm::attach_thread());
 
         let global =
@@ -98,13 +98,6 @@ impl TryFrom<InvocationArg> for Instance {
     fn try_from(invocation_arg: InvocationArg) -> errors::Result<Instance> {
         let obj = invocation_arg.as_java_ptr_with_local_ref(cache::get_thread_local_env()?)?;
         Instance::new(obj, invocation_arg.class_name())
-    }
-}
-
-impl TryFrom<jobject> for Instance {
-    type Error = errors::J4RsError;
-    fn try_from(obj: jobject) -> errors::Result<Instance> {
-        Instance::from_jobject_with_global_ref(obj)
     }
 }
 
@@ -256,7 +249,7 @@ mod instance_unit_tests {
     #[test]
     fn try_from_jobject() -> errors::Result<()> {
         let c = std::ptr::null_mut();
-        let instance = Instance::try_from(c)?;
+        let instance = Instance::from_jobject_with_global_ref(c)?;
         assert!(instance.java_object() == std::ptr::null_mut());
         Ok(())
     }
