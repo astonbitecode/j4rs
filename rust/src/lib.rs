@@ -219,6 +219,18 @@ mod lib_unit_tests {
     }
 
     #[test]
+    fn invoke_static_failures_caught() -> errors::Result<()> {
+        let jvm = create_tests_jvm()?;
+        
+        let static_invocation_result =
+            jvm.invoke_static("java.lang.NonExisting", "irrelevant", InvocationArg::empty());
+        
+        assert!(static_invocation_result.is_err());
+
+        Ok(())
+    }
+
+    #[test]
     fn init_callback_channel() -> errors::Result<()> {
         let jvm = create_tests_jvm()?;
         match jvm.create_instance(

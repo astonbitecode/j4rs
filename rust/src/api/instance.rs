@@ -68,7 +68,7 @@ impl Instance {
         })
     }
 
-    pub(crate) fn from_jobject_with_global_ref(obj: jobject) -> errors::Result<Instance> {
+    pub unsafe fn from_jobject_with_global_ref(obj: jobject) -> errors::Result<Instance> {
         let _jvm = cache::get_thread_local_env().map_err(|_| Jvm::attach_thread());
 
         let global =
@@ -249,7 +249,7 @@ mod instance_unit_tests {
     #[test]
     fn try_from_jobject() -> errors::Result<()> {
         let c = std::ptr::null_mut();
-        let instance = Instance::from_jobject_with_global_ref(c)?;
+        let instance = unsafe {Instance::from_jobject_with_global_ref(c)?};
         assert!(instance.java_object() == std::ptr::null_mut());
         Ok(())
     }

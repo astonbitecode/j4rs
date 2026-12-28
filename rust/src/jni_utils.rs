@@ -180,8 +180,9 @@ pub fn create_global_ref_from_local_ref(
         let ngr = (**jni_env).v1_6.NewGlobalRef;
         let exc = (**jni_env).v1_6.ExceptionCheck;
         let exd = (**jni_env).v1_6.ExceptionDescribe;
-        let exclear = (**jni_env).v1_6.ExceptionClear;
         let gort = (**jni_env).v1_6.GetObjectRefType;
+
+        let exception_already_pending = (exc)(jni_env) == JNI_TRUE;
         // Create the global ref
         let global = ngr(
             jni_env,
@@ -192,11 +193,10 @@ pub fn create_global_ref_from_local_ref(
             delete_java_local_ref(jni_env, local_ref);
         }
         // Exception check
-        if (exc)(jni_env) == JNI_TRUE {
+        if (exc)(jni_env) == JNI_TRUE && !exception_already_pending {
             if logger::is_console_debug_enabled() {
                 (exd)(jni_env);
             }
-            (exclear)(jni_env);
             Err(errors::J4RsError::JavaError("An Exception was thrown by Java while creating global ref... Please check the logs or the console.".to_string()))
         } else {
             Ok(global)
@@ -212,16 +212,15 @@ pub(crate) fn _create_weak_global_ref_from_global_ref(
         let nwgr = (**jni_env).v1_6.NewWeakGlobalRef;
         let exc = (**jni_env).v1_6.ExceptionCheck;
         let exd = (**jni_env).v1_6.ExceptionDescribe;
-        let exclear = (**jni_env).v1_6.ExceptionClear;
 
+        let exception_already_pending = (exc)(jni_env) == JNI_TRUE;
         // Create the weak global ref
         let global = nwgr(jni_env, global_ref);
         // Exception check
-        if (exc)(jni_env) == JNI_TRUE {
+        if (exc)(jni_env) == JNI_TRUE && !exception_already_pending {
             if logger::is_console_debug_enabled() {
                 (exd)(jni_env);
             }
-            (exclear)(jni_env);
             Err(errors::J4RsError::JavaError("An Exception was thrown by Java while creating a weak global ref... Please check the logs or the console.".to_string()))
         } else {
             Ok(global)
@@ -235,13 +234,13 @@ pub fn delete_java_ref(jni_env: *mut JNIEnv, jinstance: jobject) {
         let dgr = (**jni_env).v1_6.DeleteGlobalRef;
         let exc = (**jni_env).v1_6.ExceptionCheck;
         let exd = (**jni_env).v1_6.ExceptionDescribe;
-        let exclear = (**jni_env).v1_6.ExceptionClear;
+        
+        let exception_already_pending = (exc)(jni_env) == JNI_TRUE;
         dgr(jni_env, jinstance);
-        if (exc)(jni_env) == JNI_TRUE {
+        if (exc)(jni_env) == JNI_TRUE && !exception_already_pending {
             if logger::is_console_debug_enabled() {
                 (exd)(jni_env);
             }
-            (exclear)(jni_env);
             error(
                 "An Exception was thrown by Java... Please check the logs or the console.",
             );
@@ -255,13 +254,13 @@ pub(crate) fn delete_java_local_ref(jni_env: *mut JNIEnv, jinstance: jobject) {
         let dlr = (**jni_env).v1_6.DeleteLocalRef;
         let exc = (**jni_env).v1_6.ExceptionCheck;
         let exd = (**jni_env).v1_6.ExceptionDescribe;
-        let exclear = (**jni_env).v1_6.ExceptionClear;
+        
+        let exception_already_pending = (exc)(jni_env) == JNI_TRUE;
         dlr(jni_env, jinstance);
-        if (exc)(jni_env) == JNI_TRUE {
+        if (exc)(jni_env) == JNI_TRUE && exception_already_pending {
             if logger::is_console_debug_enabled() {
                 (exd)(jni_env);
             }
-            (exclear)(jni_env);
             error(
                 "An Exception was thrown by Java... Please check the logs or the console.",
             );
