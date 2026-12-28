@@ -96,7 +96,7 @@ impl Instance {
 impl TryFrom<InvocationArg> for Instance {
     type Error = errors::J4RsError;
     fn try_from(invocation_arg: InvocationArg) -> errors::Result<Instance> {
-        let obj = invocation_arg.as_java_ptr_with_local_ref(cache::get_thread_local_env()?)?;
+        let obj = invocation_arg.as_java_ptr_with_global_ref(cache::get_thread_local_env()?)?;
         Instance::new(obj, invocation_arg.class_name())
     }
 }
