@@ -90,10 +90,20 @@ pub const _JNI_VERSION_10: jint = 0x000a0000;
 pub type Callback = fn(Jvm, Instance) -> ();
 
 /// Holds the assets for the JVM
-#[derive(Clone)]
 pub struct Jvm {
     pub(crate) jni_env: *mut JNIEnv,
     detach_thread_on_drop: bool,
+}
+
+impl Clone for Jvm {
+    fn clone(&self) -> Self {
+        let cloned_jvm = Jvm {
+            jni_env: self.jni_env.clone(),
+            detach_thread_on_drop: self.detach_thread_on_drop.clone(),
+        };
+        cache::add_active_jvm();
+        cloned_jvm
+    }
 }
 
 impl Jvm {
@@ -492,10 +502,8 @@ impl Jvm {
                 class_name_jstring,
                 array_ptr,
             );
-            println!("--------1");
             // Check for exceptions before creating the globalref
             Self::do_return(self.jni_env, ())?;
-            println!("--------2");
             let java_instance_global_instance =
                 jni_utils::create_global_ref_from_local_ref(java_instance, self.jni_env)?;
             // Prevent memory leaks from the created local references
@@ -2134,7 +2142,7 @@ impl<'a> ToString for JavaOpt<'a> {
 
 #[cfg(test)]
 mod api_unit_tests {
-    use super::*;
+use super::*;
     use crate::lib_unit_tests::create_tests_jvm;
 
     #[test]
@@ -2520,10 +2528,33 @@ mod api_unit_tests {
         let res = jvm.create_instance("non.Existing", InvocationArg::empty());
         assert!(res.is_err());
         let exception_string = format!("{}", res.err().unwrap());
-        println!("---------------{exception_string}");
-        println!("---------------");
-        // assert!(exception_string.contains("Cannot create instance of non.Existing"));
+        assert!(exception_string.contains("Cannot create instance of non.Existing"));
 
+        Ok(())
+    }
+
+    #[test]
+    fn clone_and_jvm_count() -> errors::Result<()> {
+        let jvm = create_tests_jvm()?;
+        let mut cloned_jvms: Vec<Jvm> = Vec::new();
+
+        for _ in 0..500 {
+            cloned_jvms.push(jvm.clone());
+        }
+
+        let jvm_count_on_this_thread = cache::ACTIVE_JVMS.with(|active_jvms| {
+            *active_jvms.borrow()
+        });
+
+        // Assert the cloned JVMs increase the thread local counter
+        assert!(jvm_count_on_this_thread > 500);
+
+        cloned_jvms.clear();
+        // Just assert that count is enough small since we cannot be sure on the exact number because of parallelization.
+        let jvm_count_on_this_thread = cache::ACTIVE_JVMS.with(|active_jvms| {
+            *active_jvms.borrow()
+        });
+        assert!(jvm_count_on_this_thread < 100);
         Ok(())
     }
 }

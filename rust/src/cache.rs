@@ -369,9 +369,14 @@ pub(crate) fn add_active_jvm() {
 
 pub(crate) fn remove_active_jvm() -> i32 {
     ACTIVE_JVMS.with(|active_jvms| {
-        let active_number = { *active_jvms.borrow() - 1 };
-        *active_jvms.borrow_mut() = active_number;
-        active_number
+        let current = *active_jvms.borrow();
+        if current > 0 {
+            let active_number = { current - 1 };
+            *active_jvms.borrow_mut() = active_number;
+            active_number
+        } else {
+            current
+        }
     })
 }
 
