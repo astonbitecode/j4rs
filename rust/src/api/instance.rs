@@ -52,7 +52,7 @@ impl Instance {
     /// Consumes the Instance and returns its jobject as local ref
     pub fn java_object(self) -> errors::Result<jobject> {
         let jvm = Jvm::attach_thread()?;
-        jni_utils::create_local_ref_from_global_ref(self.jinstance, jvm.jni_env)
+        jni_utils::create_local_ref_from_global_ref_without_deleting_it(self.jinstance, jvm.jni_env)
     }
 
     pub(crate) fn _from_jobject(obj: jobject) -> errors::Result<Instance> {

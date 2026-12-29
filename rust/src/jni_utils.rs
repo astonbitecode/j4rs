@@ -204,7 +204,7 @@ pub fn create_global_ref_from_local_ref(
     }
 }
 
-pub fn create_local_ref_from_global_ref(
+pub fn create_local_ref_from_global_ref_without_deleting_it(
     global_ref: jobject,
     jni_env: *mut JNIEnv,
 ) -> errors::Result<jobject> {
@@ -212,7 +212,6 @@ pub fn create_local_ref_from_global_ref(
         let nlr = (**jni_env).v1_6.NewLocalRef;
         let exc = (**jni_env).v1_6.ExceptionCheck;
         let exd = (**jni_env).v1_6.ExceptionDescribe;
-        let gort = (**jni_env).v1_6.GetObjectRefType;
 
         let exception_already_pending = (exc)(jni_env) == JNI_TRUE;
         // Create the local ref
@@ -220,10 +219,6 @@ pub fn create_local_ref_from_global_ref(
             jni_env,
             global_ref,
         );
-        // If global ref, delete it
-        if gort(jni_env, global_ref) as jint == jobjectRefType::JNIGlobalRefType as jint {
-            delete_java_ref(jni_env, global_ref);
-        }
         // Exception check
         if (exc)(jni_env) == JNI_TRUE && !exception_already_pending {
             if logger::is_console_debug_enabled() {
