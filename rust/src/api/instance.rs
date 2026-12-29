@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::logger::debug;
+use crate::logger::{debug, error};
 use crate::{cache, errors, jni_utils, InvocationArg, Jvm};
 use jni_sys::jobject;
 use serde::de::DeserializeOwned;
@@ -32,8 +32,6 @@ pub struct Instance {
     /// This object is an instance of `org/astonbitecode/j4rs/api/Instance`
     #[serde(skip)]
     pub(crate) jinstance: jobject,
-    #[serde(skip)]
-    pub(crate) skip_deleting_jobject: bool,
 }
 
 impl Instance {
@@ -43,7 +41,6 @@ impl Instance {
         Ok(Instance {
             jinstance: obj,
             class_name: classname.to_string(),
-            skip_deleting_jobject: false,
         })
     }
 
@@ -52,10 +49,10 @@ impl Instance {
         self.class_name.as_ref()
     }
 
-    /// Consumes the Instance and returns its jobject
-    pub fn java_object(mut self) -> jobject {
-        self.skip_deleting_jobject = true;
-        self.jinstance
+    /// Consumes the Instance and returns its jobject as local ref
+    pub fn java_object(self) -> errors::Result<jobject> {
+        let jvm = Jvm::attach_thread()?;
+        jni_utils::create_local_ref_from_global_ref(self.jinstance, jvm.jni_env)
     }
 
     pub(crate) fn _from_jobject(obj: jobject) -> errors::Result<Instance> {
@@ -64,7 +61,6 @@ impl Instance {
         Ok(Instance {
             jinstance: obj,
             class_name: cache::UNKNOWN_FOR_RUST.to_string(),
-            skip_deleting_jobject: false,
         })
     }
 
@@ -76,19 +72,6 @@ impl Instance {
         Ok(Instance {
             jinstance: global,
             class_name: cache::UNKNOWN_FOR_RUST.to_string(),
-            skip_deleting_jobject: false,
-        })
-    }
-
-    /// Creates a weak reference of this Instance.
-    fn _weak_ref(&self) -> errors::Result<Instance> {
-        Ok(Instance {
-            class_name: self.class_name.clone(),
-            jinstance: jni_utils::_create_weak_global_ref_from_global_ref(
-                self.jinstance,
-                cache::get_thread_local_env()?,
-            )?,
-            skip_deleting_jobject: false,
         })
     }
 }
@@ -104,10 +87,10 @@ impl TryFrom<InvocationArg> for Instance {
 impl Drop for Instance {
     fn drop(&mut self) {
         debug(&format!("Dropping an instance of {}", self.class_name));
-        if !self.skip_deleting_jobject {
-            if let Some(j_env) = cache::get_thread_local_env_opt() {
-                jni_utils::delete_java_ref(j_env, self.jinstance);
-            }
+        if let Some(j_env) = cache::get_thread_local_env_opt() {
+            jni_utils::delete_java_ref(j_env, self.jinstance);
+        } else {
+            error("Possible leak: Could not detele Global Java Ref because there is no JNINativeInterface in thread local.");
         }
     }
 }
@@ -250,7 +233,7 @@ mod instance_unit_tests {
     fn try_from_jobject() -> errors::Result<()> {
         let c = std::ptr::null_mut();
         let instance = unsafe {Instance::from_jobject_with_global_ref(c)?};
-        assert!(instance.java_object() == std::ptr::null_mut());
+        assert!(instance.java_object()? == std::ptr::null_mut());
         Ok(())
     }
 }

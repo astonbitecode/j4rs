@@ -77,8 +77,16 @@ fn impl_call_from_java_macro(user_function: &ItemFn, macro_arg: LitStr) -> Token
             syn::parse_str(
                 r#"match instance_to_return {
                     Ok(i) => {
-                        i.java_object()
-                        // i.as_java_ptr_with_local_ref(jni_env).unwrap()
+                        match i.java_object() {
+                            Ok(o) => {
+                                o
+                            },
+                            Err(error) => {
+                                let message = format!("{}", error);
+                                let _ = jvm.throw_invocation_exception(&message);
+                                ptr::null_mut()
+                            }
+                        }
                     },
                     Err(error) => {
                         let message = format!("{}", error);

@@ -204,26 +204,34 @@ pub fn create_global_ref_from_local_ref(
     }
 }
 
-pub(crate) fn _create_weak_global_ref_from_global_ref(
+pub fn create_local_ref_from_global_ref(
     global_ref: jobject,
     jni_env: *mut JNIEnv,
 ) -> errors::Result<jobject> {
     unsafe {
-        let nwgr = (**jni_env).v1_6.NewWeakGlobalRef;
+        let nlr = (**jni_env).v1_6.NewLocalRef;
         let exc = (**jni_env).v1_6.ExceptionCheck;
         let exd = (**jni_env).v1_6.ExceptionDescribe;
+        let gort = (**jni_env).v1_6.GetObjectRefType;
 
         let exception_already_pending = (exc)(jni_env) == JNI_TRUE;
-        // Create the weak global ref
-        let global = nwgr(jni_env, global_ref);
+        // Create the local ref
+        let local = nlr(
+            jni_env,
+            global_ref,
+        );
+        // If global ref, delete it
+        if gort(jni_env, global_ref) as jint == jobjectRefType::JNIGlobalRefType as jint {
+            delete_java_ref(jni_env, global_ref);
+        }
         // Exception check
         if (exc)(jni_env) == JNI_TRUE && !exception_already_pending {
             if logger::is_console_debug_enabled() {
                 (exd)(jni_env);
             }
-            Err(errors::J4RsError::JavaError("An Exception was thrown by Java while creating a weak global ref... Please check the logs or the console.".to_string()))
+            Err(errors::J4RsError::JavaError("An Exception was thrown by Java while creating global ref... Please check the logs or the console.".to_string()))
         } else {
-            Ok(global)
+            Ok(local)
         }
     }
 }

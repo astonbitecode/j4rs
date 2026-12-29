@@ -519,7 +519,6 @@ impl Jvm {
                 Instance {
                     jinstance: java_instance_global_instance,
                     class_name: class_name.to_string(),
-                    skip_deleting_jobject: false,
                 },
             )
         }
@@ -626,7 +625,6 @@ impl Jvm {
                 Instance {
                     jinstance: java_instance_global_instance,
                     class_name: class_name.to_string(),
-                    skip_deleting_jobject: false,
                 },
             )
         }
@@ -712,7 +710,6 @@ impl Jvm {
                 Instance {
                     jinstance: java_instance_global_instance,
                     class_name: class_name.to_string(),
-                    skip_deleting_jobject: false,
                 },
             )
         }
@@ -828,7 +825,6 @@ impl Jvm {
                 Instance {
                     jinstance: java_instance_global_instance,
                     class_name: "".to_string(),
-                    skip_deleting_jobject: false,
                 },
             )
         }
@@ -908,7 +904,6 @@ impl Jvm {
                 Instance {
                     jinstance: java_instance_global_instance,
                     class_name: cache::UNKNOWN_FOR_RUST.to_string(),
-                    skip_deleting_jobject: false,
                 },
             )
         }
@@ -947,7 +942,6 @@ impl Jvm {
                 Instance {
                     jinstance: java_instance_global_instance,
                     class_name: cache::UNKNOWN_FOR_RUST.to_string(),
-                    skip_deleting_jobject: false,
                 },
             )
         }
