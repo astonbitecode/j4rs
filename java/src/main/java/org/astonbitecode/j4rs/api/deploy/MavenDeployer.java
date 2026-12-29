@@ -91,7 +91,7 @@ public class MavenDeployer implements MavenDeployerApi {
         List<String> errors = new ArrayList<>();
         if (!DeployUtils.artifactExists(groupId, artifactId, version, qualifier, artifactType, getDeployTarget())) {
             try {
-                String rootCoordinate = String.format("%s:%s:%s", groupId, artifactId, version);
+                String rootCoordinate = String.format("%s:%s:%s%s:%s", groupId, artifactId, artifactType, (qualifier != null && qualifier.isBlank()) ? "" : ":" + qualifier, version);
                 List<J4rsArtifact> dependencies = collectDependencies(rootCoordinate);
                 for (J4rsArtifact dep : dependencies) {
                     if (!dep.getArtifactId().contains("j4rs")) {
