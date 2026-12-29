@@ -34,7 +34,16 @@ pub fn call_from_java(macro_args: TokenStream, user_function: TokenStream) -> To
 
 fn impl_call_from_java_macro(user_function: &ItemFn, macro_arg: LitStr) -> TokenStream {
     // Retrieve the Ident for the jni function
-    let jni_ident_string = format!("Java_{}", macro_arg.value().replace(".", "_"));
+    let mut jni_ident_string = String::from("Java_");
+    for ch in macro_arg.value().chars() {
+        match ch {
+            '.' | '/' => jni_ident_string.push('_'),
+            '_' => jni_ident_string.push_str("_1"),
+            ';' => jni_ident_string.push_str("_2"),
+            '[' => jni_ident_string.push_str("_3"),
+            c => jni_ident_string.push(c),
+        }
+    }
     let ref jni_ident = Ident::new(jni_ident_string.as_ref(), Span::call_site());
     // Retrieve the user function Ident, input arguments and return output
     // Ident
