@@ -32,6 +32,7 @@ cesu8 = "1.1.0"
 dunce = "1.0"
 futures = "0.3"
 glob = "0.3"
+j4rs_derive = { version = "=0.2.0", path = "j4rs_derive", optional = true }
 
 [build-dependencies]
 fs_extra = "1.3"
@@ -45,6 +46,7 @@ async-std = {version = "1.13", features = ["attributes"]}
 default = ["dep:libloading", "dep:java-locator"]
 # Use a predefined linker setup to load the jvm dynamic library instead of libloading
 no-runtime-libloading = []
+derive = ["dep:j4rs_derive"]
 
 [[bench]]
 name = "j4rs_benchmark"

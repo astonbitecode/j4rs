@@ -52,6 +52,8 @@ pub use self::provisioning::LocalJarArtifact;
 pub use self::provisioning::MavenArtifact;
 pub use self::provisioning::MavenArtifactRepo;
 pub use self::provisioning::MavenSettings;
+#[cfg(feature = "derive")]
+pub use j4rs_derive::*;
 
 mod api;
 pub(crate) mod api_tweaks;

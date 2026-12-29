@@ -91,21 +91,41 @@ fn impl_call_from_java_macro(user_function: &ItemFn, macro_arg: LitStr) -> Token
         ),
     };
 
-    let instance_args_to_pass_to_user_function: Vec<Expr> = user_function_arg_names.iter()
-        .map(|jobj_arg_name| {
-            let expression: Expr = syn::parse_str(&format!("Instance::from_jobject_with_global_ref({}).expect(\"Could not create Instance from jobject\")", jobj_arg_name)).unwrap();
-            expression
+    let error_return: proc_macro2::TokenStream = match &user_function_signature.output {
+        ReturnType::Default => quote!(()),
+        _ => quote!(::std::ptr::null_mut()),
+    };
+
+    let arg_idents: Vec<Ident> = user_function_arg_names
+        .iter()
+        .map(|n| Ident::new(n, Span::call_site()))
+        .collect();
+
+    let arg_conversions: Vec<proc_macro2::TokenStream> = arg_idents
+        .iter()
+        .map(|ident| {
+            quote! {
+                let #ident = match Instance::from_jobject_with_global_ref(#ident) {
+                    Ok(i) => i,
+                    Err(error) => {
+                        let message = format!("Could not create Instance from jobject: {}", error);
+                        let _ = jvm.throw_invocation_exception(&message);
+                        return #error_return;
+                    }
+                };
+            }
         })
         .collect();
 
     let generated = quote! {
         #[no_mangle]
-        pub unsafe fn #jni_ident(jni_env: *mut JNIEnv, _class: *const c_void, #(#jni_function_args),*) #jni_function_output {
-            match Jvm::try_from(jni_env) {
+        pub unsafe extern "system" fn #jni_ident(jni_env: *mut JNIEnv, _class: *const c_void, #(#jni_function_args),*) #jni_function_output {
+            match unsafe {Jvm::try_from(jni_env)} {
                 Ok(mut jvm) => {
                     jvm.detach_thread_on_drop(false);
                     // println!("Called {}. Calling now  {}", stringify!(#jni_ident), stringify!(#user_function_name));
-                    let instance_to_return = #user_function_name(#(#instance_args_to_pass_to_user_function),*);
+                    #(#arg_conversions)*
+                    let instance_to_return = #user_function_name(#(#arg_idents),*);
                     #return_value
                 },
                 Err(error) => {
