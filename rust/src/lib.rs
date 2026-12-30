@@ -434,7 +434,7 @@ mod lib_unit_tests {
         Ok(())
     }
 
-    //        #[test]
+    //    #[test]
     //    #[ignore]
     fn _memory_leaks_invoke_instances() -> errors::Result<()> {
         let jvm = create_tests_jvm()?;

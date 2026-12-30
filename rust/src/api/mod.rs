@@ -464,18 +464,17 @@ impl Jvm {
         unsafe {
             // Factory invocation - first argument: create a jstring to pass as argument for the class_name
             let class_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(class_name, self.jni_env)?;
+                jni_utils::local_jobject_from_str(class_name, self.jni_env)?;
 
             // Factory invocation - rest of the arguments: Create a new objectarray of class InvocationArg
             let size = inv_args.len() as i32;
             let array_ptr = {
-                let j = (opt_to_res(cache::get_jni_new_object_array())?)(
+                (opt_to_res(cache::get_jni_new_object_array())?)(
                     self.jni_env,
                     size,
                     cache::get_invocation_arg_class()?,
                     ptr::null_mut(),
-                );
-                jni_utils::create_global_ref_from_local_ref(j, self.jni_env)?
+                )
             };
             let mut inv_arg_jobjects: Vec<jobject> = Vec::with_capacity(size as usize);
             // Factory invocation - rest of the arguments: populate the array
@@ -483,7 +482,7 @@ impl Jvm {
                 // Create an InvocationArg Java Object
                 let inv_arg_java = inv_args[i as usize]
                     .borrow()
-                    .as_java_ptr_with_global_ref(self.jni_env)?;
+                    .as_java_ptr_with_local_ref(self.jni_env)?;
                 // Set it in the array
                 (opt_to_res(cache::get_jni_set_object_array_element())?)(
                     self.jni_env,
@@ -507,10 +506,10 @@ impl Jvm {
             let java_instance_global_instance =
                 jni_utils::create_global_ref_from_local_ref(java_instance, self.jni_env)?;
             // Prevent memory leaks from the created local references
-            jni_utils::delete_java_ref(self.jni_env, array_ptr);
-            jni_utils::delete_java_ref(self.jni_env, class_name_jstring);
+            jni_utils::delete_java_local_ref(self.jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(self.jni_env, class_name_jstring);
             for inv_arg_jobject in inv_arg_jobjects {
-                jni_utils::delete_java_ref(self.jni_env, inv_arg_jobject);
+                jni_utils::delete_java_local_ref(self.jni_env, inv_arg_jobject);
             }
 
             // Create and return the Instance
@@ -530,7 +529,7 @@ impl Jvm {
         unsafe {
             // Factory invocation - first argument: create a jstring to pass as argument for the class_name
             let class_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(class_name, self.jni_env)?;
+                jni_utils::local_jobject_from_str(class_name, self.jni_env)?;
 
             // Call the method of the factory that creates a Instance for static calls to methods of class `class_name`.
             // This returns a Instance that acts like a proxy to the Java world.
@@ -541,7 +540,7 @@ impl Jvm {
                 class_name_jstring,
             );
 
-            jni_utils::delete_java_ref(self.jni_env, class_name_jstring);
+            jni_utils::delete_java_local_ref(self.jni_env, class_name_jstring);
 
             // Create and return the Instance.
             Self::do_return(
@@ -567,18 +566,17 @@ impl Jvm {
         unsafe {
             // Factory invocation - first argument: create a jstring to pass as argument for the class_name
             let class_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(class_name, self.jni_env)?;
+                jni_utils::local_jobject_from_str(class_name, self.jni_env)?;
 
             // Factory invocation - rest of the arguments: Create a new objectarray of class InvocationArg
             let size = inv_args.len() as i32;
             let array_ptr = {
-                let j = (opt_to_res(cache::get_jni_new_object_array())?)(
+                (opt_to_res(cache::get_jni_new_object_array())?)(
                     self.jni_env,
                     size,
                     cache::get_invocation_arg_class()?,
                     ptr::null_mut(),
-                );
-                jni_utils::create_global_ref_from_local_ref(j, self.jni_env)?
+                )
             };
             let mut inv_arg_jobjects: Vec<jobject> = Vec::with_capacity(size as usize);
 
@@ -587,7 +585,7 @@ impl Jvm {
                 // Create an InvocationArg Java Object
                 let inv_arg_java = inv_args[i as usize]
                     .borrow()
-                    .as_java_ptr_with_global_ref(self.jni_env)?;
+                    .as_java_ptr_with_local_ref(self.jni_env)?;
                 // Set it in the array
                 (opt_to_res(cache::get_jni_set_object_array_element())?)(
                     self.jni_env,
@@ -614,10 +612,10 @@ impl Jvm {
                 jni_utils::create_global_ref_from_local_ref(java_instance, self.jni_env)?;
             // Prevent memory leaks from the created local references
             for inv_arg_jobject in inv_arg_jobjects {
-                jni_utils::delete_java_ref(self.jni_env, inv_arg_jobject);
+                jni_utils::delete_java_local_ref(self.jni_env, inv_arg_jobject);
             }
-            jni_utils::delete_java_ref(self.jni_env, array_ptr);
-            jni_utils::delete_java_ref(self.jni_env, class_name_jstring);
+            jni_utils::delete_java_local_ref(self.jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(self.jni_env, class_name_jstring);
 
             // Create and return the Instance
             Self::do_return(
@@ -654,25 +652,24 @@ impl Jvm {
         unsafe {
             // Factory invocation - first argument: create a jstring to pass as argument for the class_name
             let class_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(class_name, jni_env)?;
+                jni_utils::local_jobject_from_str(class_name, jni_env)?;
 
             // Factory invocation - rest of the arguments: Create a new object list of class InvocationArg
             let size = inv_args.len() as i32;
             let array_ptr = {
-                let j = (opt_to_res(cache::get_jni_new_object_array())?)(
+                (opt_to_res(cache::get_jni_new_object_array())?)(
                     jni_env,
                     size,
                     cache::get_invocation_arg_class()?,
                     ptr::null_mut(),
-                );
-                jni_utils::create_global_ref_from_local_ref(j, jni_env)?
+                )
             };
             let mut inv_arg_jobjects: Vec<jobject> = Vec::with_capacity(size as usize);
 
             // Factory invocation - rest of the arguments: populate the array
             for i in 0..size {
                 // Create an InvocationArg Java Object
-                let inv_arg_java = inv_args[i as usize].as_java_ptr_with_global_ref(jni_env)?;
+                let inv_arg_java = inv_args[i as usize].as_java_ptr_with_local_ref(jni_env)?;
                 // Set it in the array
                 (opt_to_res(cache::get_jni_set_object_array_element())?)(
                     jni_env,
@@ -699,10 +696,10 @@ impl Jvm {
                 jni_utils::create_global_ref_from_local_ref(java_instance, jni_env)?;
             // Prevent memory leaks from the created local references
             for inv_arg_jobject in inv_arg_jobjects {
-                jni_utils::delete_java_ref(jni_env, inv_arg_jobject);
+                jni_utils::delete_java_local_ref(jni_env, inv_arg_jobject);
             }
-            jni_utils::delete_java_ref(jni_env, array_ptr);
-            jni_utils::delete_java_ref(jni_env, class_name_jstring);
+            jni_utils::delete_java_local_ref(jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(jni_env, class_name_jstring);
 
             // Create and return the Instance
             Self::do_return(
@@ -763,28 +760,27 @@ impl Jvm {
         unsafe {
             // Factory invocation - first argument: create a jstring to pass as argument for the key_class_name
             let key_class_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(key_class_name, jni_env)?;
+                jni_utils::local_jobject_from_str(key_class_name, jni_env)?;
             // Factory invocation - second argument: create a jstring to pass as argument for the value_class_name
             let value_class_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(value_class_name, jni_env)?;
+                jni_utils::local_jobject_from_str(value_class_name, jni_env)?;
 
             // Factory invocation - rest of the arguments: Create a new object list of class InvocationArg
             let size = inv_args.len() as i32;
             let array_ptr = {
-                let j = (opt_to_res(cache::get_jni_new_object_array())?)(
+                (opt_to_res(cache::get_jni_new_object_array())?)(
                     jni_env,
                     size,
                     cache::get_invocation_arg_class()?,
                     ptr::null_mut(),
-                );
-                jni_utils::create_global_ref_from_local_ref(j, jni_env)?
+                )
             };
             let mut inv_arg_jobjects: Vec<jobject> = Vec::with_capacity(size as usize);
 
             // Factory invocation - rest of the arguments: populate the array
             for i in 0..size {
                 // Create an InvocationArg Java Object
-                let inv_arg_java = inv_args[i as usize].as_java_ptr_with_global_ref(jni_env)?;
+                let inv_arg_java = inv_args[i as usize].as_java_ptr_with_local_ref(jni_env)?;
                 // Set it in the array
                 (opt_to_res(cache::get_jni_set_object_array_element())?)(
                     jni_env,
@@ -806,19 +802,20 @@ impl Jvm {
                 array_ptr,
             );
 
+            // Prevent memory leaks from the created local references
+            for inv_arg_jobject in inv_arg_jobjects {
+                jni_utils::delete_java_local_ref(jni_env, inv_arg_jobject);
+            }
+            jni_utils::delete_java_local_ref(jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(jni_env, value_class_name_jstring);
+            jni_utils::delete_java_local_ref(jni_env, key_class_name_jstring);
+
             // Check for exceptions before creating the globalref
             Self::do_return(jni_env, ())?;
 
             let java_instance_global_instance =
                 jni_utils::create_global_ref_from_local_ref(java_instance, jni_env)?;
-            // Prevent memory leaks from the created local references
-            for inv_arg_jobject in inv_arg_jobjects {
-                jni_utils::delete_java_ref(jni_env, inv_arg_jobject);
-            }
-            jni_utils::delete_java_ref(jni_env, array_ptr);
-            jni_utils::delete_java_ref(jni_env, value_class_name_jstring);
-            jni_utils::delete_java_ref(jni_env, key_class_name_jstring);
-
+            
             // Create and return the Instance
             Self::do_return(
                 jni_env,
@@ -846,18 +843,17 @@ impl Jvm {
         unsafe {
             // First argument: create a jstring to pass as argument for the method_name
             let method_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(method_name, self.jni_env)?;
+                jni_utils::local_jobject_from_str(method_name, self.jni_env)?;
 
             // Rest of the arguments: Create a new objectarray of class InvocationArg
             let size = inv_args.len() as i32;
             let array_ptr = {
-                let j = (opt_to_res(cache::get_jni_new_object_array())?)(
+                (opt_to_res(cache::get_jni_new_object_array())?)(
                     self.jni_env,
                     size,
                     cache::get_invocation_arg_class()?,
                     ptr::null_mut(),
-                );
-                jni_utils::create_global_ref_from_local_ref(j, self.jni_env)?
+                )
             };
             let mut inv_arg_jobjects: Vec<jobject> = Vec::with_capacity(size as usize);
 
@@ -866,7 +862,7 @@ impl Jvm {
                 // Create an InvocationArg Java Object
                 let inv_arg_java = inv_args[i as usize]
                     .borrow()
-                    .as_java_ptr_with_global_ref(self.jni_env)?;
+                    .as_java_ptr_with_local_ref(self.jni_env)?;
                 // Set it in the array
                 (opt_to_res(cache::get_jni_set_object_array_element())?)(
                     self.jni_env,
@@ -886,17 +882,18 @@ impl Jvm {
                 array_ptr,
             );
 
+            // Prevent memory leaks from the created local references
+            for inv_arg_jobject in inv_arg_jobjects {
+                jni_utils::delete_java_local_ref(self.jni_env, inv_arg_jobject);
+            }
+            jni_utils::delete_java_local_ref(self.jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(self.jni_env, method_name_jstring);
+
             // Check for exceptions before creating the globalref
             Self::do_return(self.jni_env, ())?;
 
             let java_instance_global_instance =
                 jni_utils::create_global_ref_from_local_ref(java_instance, self.jni_env)?;
-            // Prevent memory leaks from the created local references
-            for inv_arg_jobject in inv_arg_jobjects {
-                jni_utils::delete_java_ref(self.jni_env, inv_arg_jobject);
-            }
-            jni_utils::delete_java_ref(self.jni_env, array_ptr);
-            jni_utils::delete_java_ref(self.jni_env, method_name_jstring);
 
             // Create and return the Instance
             Self::do_return(
@@ -918,7 +915,7 @@ impl Jvm {
         unsafe {
             // First argument: create a jstring to pass as argument for the field_name
             let field_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(field_name, self.jni_env)?;
+                jni_utils::local_jobject_from_str(field_name, self.jni_env)?;
 
             // Call the method of the instance
             let java_instance = (opt_to_res(cache::get_jni_call_object_method())?)(
@@ -931,10 +928,11 @@ impl Jvm {
             // Check for exceptions before creating the globalref
             Self::do_return(self.jni_env, ())?;
 
+            // Prevent memory leaks from the created local references
+            jni_utils::delete_java_local_ref(self.jni_env, field_name_jstring);
+
             let java_instance_global_instance =
                 jni_utils::create_global_ref_from_local_ref(java_instance, self.jni_env)?;
-            // Prevent memory leaks from the created local references
-            jni_utils::delete_java_ref(self.jni_env, field_name_jstring);
 
             // Create and return the Instance
             Self::do_return(
@@ -982,18 +980,17 @@ impl Jvm {
 
             // Second argument: create a jstring to pass as argument for the method_name
             let method_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(method_name, self.jni_env)?;
+                jni_utils::local_jobject_from_str(method_name, self.jni_env)?;
 
             // Rest of the arguments: Create a new objectarray of class InvocationArg
             let size = inv_args.len() as i32;
             let array_ptr = {
-                let j = (opt_to_res(cache::get_jni_new_object_array())?)(
+                (opt_to_res(cache::get_jni_new_object_array())?)(
                     self.jni_env,
                     size,
                     cache::get_invocation_arg_class()?,
                     ptr::null_mut(),
-                );
-                jni_utils::create_global_ref_from_local_ref(j, self.jni_env)?
+                )
             };
             let mut inv_arg_jobjects: Vec<jobject> = Vec::with_capacity(size as usize);
 
@@ -1002,7 +999,7 @@ impl Jvm {
                 // Create an InvocationArg Java Object
                 let inv_arg_java = inv_args[i as usize]
                     .borrow()
-                    .as_java_ptr_with_global_ref(self.jni_env)?;
+                    .as_java_ptr_with_local_ref(self.jni_env)?;
                 // Set it in the array
                 (opt_to_res(cache::get_jni_set_object_array_element())?)(
                     self.jni_env,
@@ -1023,15 +1020,15 @@ impl Jvm {
                 array_ptr,
             );
 
-            // Check for exceptions before creating the globalref
-            Self::do_return(self.jni_env, ())?;
-
             // Prevent memory leaks from the created local references
             for inv_arg_jobject in inv_arg_jobjects {
-                jni_utils::delete_java_ref(self.jni_env, inv_arg_jobject);
+                jni_utils::delete_java_local_ref(self.jni_env, inv_arg_jobject);
             }
-            jni_utils::delete_java_ref(self.jni_env, array_ptr);
-            jni_utils::delete_java_ref(self.jni_env, method_name_jstring);
+            jni_utils::delete_java_local_ref(self.jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(self.jni_env, method_name_jstring);
+            
+            // Check for exceptions before creating the globalref
+            Self::do_return(self.jni_env, ())?;
 
             // Create and return the Instance
             Self::do_return(self.jni_env, InstanceReceiver::new(rx, address))
@@ -1082,7 +1079,7 @@ impl Jvm {
         unsafe {
             // Factory invocation - first argument: create a jstring to pass as argument for the class_name
             let class_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(class_name, self.jni_env)?;
+                jni_utils::local_jobject_from_str(class_name, self.jni_env)?;
             // Call the method of the factory that creates a Instance for static calls to methods of class `class_name`.
             // This returns a Instance that acts like a proxy to the Java world.
             let tmp_java_instance = (opt_to_res(cache::get_jni_call_static_object_method())?)(
@@ -1094,18 +1091,17 @@ impl Jvm {
 
             // First argument: create a jstring to pass as argument for the method_name
             let method_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(method_name, self.jni_env)?;
+                jni_utils::local_jobject_from_str(method_name, self.jni_env)?;
 
             // Rest of the arguments: Create a new objectarray of class InvocationArg
             let size = inv_args.len() as i32;
             let array_ptr = {
-                let j = (opt_to_res(cache::get_jni_new_object_array())?)(
+                (opt_to_res(cache::get_jni_new_object_array())?)(
                     self.jni_env,
                     size,
                     cache::get_invocation_arg_class()?,
                     ptr::null_mut(),
-                );
-                jni_utils::create_global_ref_from_local_ref(j, self.jni_env)?
+                )
             };
             let mut inv_arg_jobjects: Vec<jobject> = Vec::with_capacity(size as usize);
             // Rest of the arguments: populate the array
@@ -1113,7 +1109,7 @@ impl Jvm {
                 // Create an InvocationArg Java Object
                 let inv_arg_java = inv_args[i as usize]
                     .borrow()
-                    .as_java_ptr_with_global_ref(self.jni_env)?;
+                    .as_java_ptr_with_local_ref(self.jni_env)?;
                 // Set it in the array
                 (opt_to_res(cache::get_jni_set_object_array_element())?)(
                     self.jni_env,
@@ -1133,16 +1129,16 @@ impl Jvm {
             );
             // Delete temp ref
             jni_utils::delete_java_local_ref(self.jni_env, tmp_java_instance);
-            jni_utils::delete_java_ref(self.jni_env, class_name_jstring);
+            jni_utils::delete_java_local_ref(self.jni_env, class_name_jstring);
             // Check for exceptions before creating the globalref
             Self::do_return(self.jni_env, ())?;
 
             // Prevent memory leaks from the created local references
             for inv_arg_jobject in inv_arg_jobjects {
-                jni_utils::delete_java_ref(self.jni_env, inv_arg_jobject);
+                jni_utils::delete_java_local_ref(self.jni_env, inv_arg_jobject);
             }
-            jni_utils::delete_java_ref(self.jni_env, array_ptr);
-            jni_utils::delete_java_ref(self.jni_env, method_name_jstring);
+            jni_utils::delete_java_local_ref(self.jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(self.jni_env, method_name_jstring);
 
             // Create and return the Instance.
             Self::do_return(
@@ -1178,7 +1174,7 @@ impl Jvm {
             // First argument is the jobject that is inside the from_instance
             // Second argument: create a jstring to pass as argument for the to_class
             let to_class_jstring: jstring =
-                jni_utils::global_jobject_from_str(to_class, self.jni_env)?;
+                jni_utils::local_jobject_from_str(to_class, self.jni_env)?;
 
             // Call the cast method
             let java_instance = (opt_to_res(cache::get_jni_call_static_object_method())?)(
@@ -1191,9 +1187,6 @@ impl Jvm {
 
             // Check for exceptions before creating the globalref
             Self::do_return(self.jni_env, ())?;
-
-            // Prevent memory leaks from the created local references
-            jni_utils::delete_java_ref(self.jni_env, to_class_jstring);
 
             // Create and return the Instance
             Self::do_return(
@@ -1219,7 +1212,7 @@ impl Jvm {
         ));
         unsafe {
             // Create InvocationArg Java Objects
-            let inv_arg_java_b = inv_arg.borrow().as_java_ptr_with_global_ref(self.jni_env)?;
+            let inv_arg_java_b = inv_arg.borrow().as_java_ptr_with_local_ref(self.jni_env)?;
             // Call the checkEquals method
             let java_boolean = (opt_to_res(cache::get_jni_call_boolean_method())?)(
                 self.jni_env,
@@ -1227,6 +1220,8 @@ impl Jvm {
                 cache::get_check_equals_method()?,
                 inv_arg_java_b,
             );
+
+            jni_utils::delete_java_local_ref(self.jni_env, inv_arg_java_b);
 
             // Create and return the boolean
             Self::do_return(self.jni_env, java_boolean)
@@ -1254,7 +1249,6 @@ impl Jvm {
     /// Consumes the `Jvm` and returns its `JNIEnv`
     pub fn into_raw(self) -> *mut JNIEnv {
         debug("Getting the raw JNIEnv from the Jvm");
-
         self.jni_env
     }
 
@@ -1299,6 +1293,7 @@ impl Jvm {
             let class_name =
                 &(jni_utils::string_from_jobject(object_class_name_instance, self.jni_env)?);
             jni_utils::delete_java_local_ref(self.jni_env, object_class_name_instance);
+            
             if t_type == TypeId::of::<String>() && JavaClass::String.get_class_str() == class_name {
                 rust_box_from_java_object!(jni_utils::string_from_jobject)
             } else if t_type == TypeId::of::<i32>()

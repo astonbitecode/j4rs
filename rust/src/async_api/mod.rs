@@ -91,7 +91,7 @@ impl Jvm {
 
             // Second argument: create a jstring to pass as argument for the method_name
             let method_name_jstring: jstring =
-                jni_utils::global_jobject_from_str(method_name, s.jni_env)?;
+                jni_utils::local_jobject_from_str(method_name, s.jni_env)?;
 
             // Rest of the arguments: Create a new objectarray of class InvocationArg
             let size = inv_args.len() as i32;
@@ -139,7 +139,6 @@ impl Jvm {
                 jni_utils::delete_java_ref(s.jni_env, inv_arg_jobject);
             }
             jni_utils::delete_java_ref(s.jni_env, array_ptr);
-            jni_utils::delete_java_ref(s.jni_env, method_name_jstring);
             Ok(())
     }
 }

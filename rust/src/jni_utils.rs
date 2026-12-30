@@ -48,8 +48,8 @@ pub(crate) fn invocation_arg_jobject_from_rust_serialized(
             }
         };
 
-        let class_name_jstring = global_jobject_from_str(&class_name, jni_env)?;
-        let json_jstring = global_jobject_from_str(&json, jni_env)?;
+        let class_name_jstring = local_jobject_from_str(&class_name, jni_env)?;
+        let json_jstring = local_jobject_from_str(&json, jni_env)?;
 
         debug(&format!(
             "Calling the InvocationArg constructor with '{}'",
@@ -65,10 +65,11 @@ pub(crate) fn invocation_arg_jobject_from_rust_serialized(
             json_jstring,
         );
 
+        delete_java_local_ref(jni_env, class_name_jstring);
+        delete_java_local_ref(jni_env, json_jstring);
+
         // Check for exceptions
         Jvm::do_return(jni_env, ())?;
-        delete_java_ref(jni_env, class_name_jstring);
-        delete_java_ref(jni_env, json_jstring);
 
         if create_global {
             Ok(create_global_ref_from_local_ref(inv_arg_instance, jni_env)?)
@@ -107,7 +108,7 @@ pub(crate) fn invocation_arg_jobject_from_rust_basic(
             "Calling the InvocationArg constructor with '{}'",
             class_name
         ));
-        let class_name_jstring = global_jobject_from_str(&class_name, jni_env)?;
+        let class_name_jstring = local_jobject_from_str(&class_name, jni_env)?;
 
         let inv_arg_instance = (opt_to_res(cache::get_jni_new_object())?)(
             jni_env,
@@ -119,7 +120,7 @@ pub(crate) fn invocation_arg_jobject_from_rust_basic(
             jinstance,
         );
 
-        delete_java_ref(jni_env, class_name_jstring);
+        delete_java_local_ref(jni_env, class_name_jstring);
 
         if create_global {
             Ok(create_global_ref_from_local_ref(inv_arg_instance, jni_env)?)
@@ -148,7 +149,7 @@ pub(crate) fn invocation_arg_jobject_from_java(
             class_name
         ));
 
-        let class_name_jstring = global_jobject_from_str(&class_name, jni_env)?;
+        let class_name_jstring = local_jobject_from_str(&class_name, jni_env)?;
 
         let inv_arg_instance = (opt_to_res(cache::get_jni_new_object())?)(
             jni_env,
@@ -160,9 +161,9 @@ pub(crate) fn invocation_arg_jobject_from_java(
             jinstance,
         );
 
+        delete_java_local_ref(jni_env, class_name_jstring);
         // Check for exceptions
         Jvm::do_return(jni_env, ())?;
-        delete_java_ref(jni_env, class_name_jstring);
 
         if create_global {
             Ok(create_global_ref_from_local_ref(inv_arg_instance, jni_env)?)
