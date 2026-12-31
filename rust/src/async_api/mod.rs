@@ -43,7 +43,7 @@ impl Jvm {
         unsafe {
             Self::handle_channel_sender(self, sender, instance, method_name, inv_args)?;
         }
-        // Create and return the Instance
+            // Create and return the Instance
         let instance = rx.await?;
         Self::do_return(self.jni_env, instance)?
     }
@@ -96,13 +96,12 @@ impl Jvm {
             // Rest of the arguments: Create a new objectarray of class InvocationArg
             let size = inv_args.len() as i32;
             let array_ptr = {
-                let j = (opt_to_res(cache::get_jni_new_object_array())?)(
+                (opt_to_res(cache::get_jni_new_object_array())?)(
                     s.jni_env,
                     size,
                     cache::get_invocation_arg_class()?,
                     ptr::null_mut(),
-                );
-                jni_utils::create_global_ref_from_local_ref(j, s.jni_env)?
+                )
             };
             let mut inv_arg_jobjects: Vec<jobject> = Vec::with_capacity(size as usize);
 
@@ -110,7 +109,7 @@ impl Jvm {
             for i in 0..size {
                 // Create an InvocationArg Java Object
                 let inv_arg_java =
-                    inv_args[i as usize].as_java_ptr_with_global_ref(s.jni_env)?;
+                    inv_args[i as usize].as_java_ptr_with_local_ref(s.jni_env)?;
                 // Set it in the array
                 (opt_to_res(cache::get_jni_set_object_array_element())?)(
                     s.jni_env,
@@ -136,9 +135,10 @@ impl Jvm {
 
             // Prevent memory leaks from the created local references
             for inv_arg_jobject in inv_arg_jobjects {
-                jni_utils::delete_java_ref(s.jni_env, inv_arg_jobject);
+                jni_utils::delete_java_local_ref(s.jni_env, inv_arg_jobject);
             }
-            jni_utils::delete_java_ref(s.jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(s.jni_env, array_ptr);
+            jni_utils::delete_java_local_ref(s.jni_env, method_name_jstring);
             Ok(())
     }
 }

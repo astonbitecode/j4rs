@@ -925,11 +925,11 @@ impl Jvm {
                 field_name_jstring,
             );
 
-            // Check for exceptions before creating the globalref
-            Self::do_return(self.jni_env, ())?;
-
             // Prevent memory leaks from the created local references
             jni_utils::delete_java_local_ref(self.jni_env, field_name_jstring);
+
+            // Check for exceptions before creating the globalref
+            Self::do_return(self.jni_env, ())?;
 
             let java_instance_global_instance =
                 jni_utils::create_global_ref_from_local_ref(java_instance, self.jni_env)?;

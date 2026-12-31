@@ -165,7 +165,9 @@ mod lib_unit_tests {
     use std::thread::JoinHandle;
     use std::{thread, time};
     use std::sync::{LazyLock, Mutex};
-    use crate::api::{self, JavaClass};
+    use futures::stream::{FuturesUnordered, StreamExt};
+
+use crate::api::{self, JavaClass};
     use crate::provisioning::JavaArtifact;
     use crate::{LocalJarArtifact, MavenArtifactRepo, MavenSettings, Null};
     use super::utils::jassets_path;
@@ -452,6 +454,42 @@ mod lib_unit_tests {
                 panic!("ERROR when creating Instance: {:?}", error);
             }
         }
+
+        let thousand_millis = time::Duration::from_millis(1000);
+        thread::sleep(thousand_millis);
+
+        Ok(())
+    }
+
+    //    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    //    #[ignore]
+    async fn _memory_leaks_invoke_into_sendable_async() -> errors::Result<()> {
+        let s_test = "j4rs_rust";
+        let jvm = create_tests_jvm()?;
+
+        let mut futures = FuturesUnordered::new();
+        for i in 0..1000000 {
+            let my_test = jvm.create_instance("org.astonbitecode.j4rs.tests.MyTest", InvocationArg::empty())?;
+            let future = Jvm::invoke_into_sendable_async(
+                my_test,
+                "getStringWithFuture".to_string(),
+                vec![InvocationArg::try_from(s_test)?],
+            );
+            futures.push(future);
+            if i % 100000 == 0 {
+                println!("Pushed {i}");
+            }
+        }
+        println!("Awaiting...");
+        let mut i = 0;
+        while let Some(_) = futures.next().await {
+            i = i + 1;
+            if i % 100000 == 0 {
+                println!("{i}");
+            }
+        }
+
+        println!("Completed");
 
         let thousand_millis = time::Duration::from_millis(1000);
         thread::sleep(thousand_millis);
